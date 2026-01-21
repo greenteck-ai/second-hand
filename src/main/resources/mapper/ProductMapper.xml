@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.linshuo.second_hand.mapper.ProductMapper">
+
+    <!-- 基础结果映射，对应当前 Product 实体字段 -->
+    <resultMap id="BaseResultMap" type="com.linshuo.second_hand.entity.Product">
+        <id     column="id"             property="id" jdbcType="BIGINT"/>
+        <result column="user_id"        property="userId" jdbcType="BIGINT"/>
+        <result column="category"       property="category" 
+                typeHandler="com.linshuo.second_hand.config.CategoryEnumTypeHandler"
+                jdbcType="VARCHAR"/>
+        <result column="title"          property="title"/>
+        <result column="description"    property="description"/>
+        <result column="wechat"         property="wechat"/>
+        <result column="status"         property="status"
+                typeHandler="com.linshuo.second_hand.config.ProductStatusTypeHandler"
+                jdbcType="VARCHAR"/>
+        <result column="main_image_url" property="mainImageUrl"/>
+        <result column="price"          property="price" jdbcType="DECIMAL"/>
+        <result column="create_time"    property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time"    property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 插入新商品 -->
+    <insert id="insert" parameterType="com.linshuo.second_hand.entity.Product"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO `product` (
+            user_id,
+            category,
+            title,
+            description,
+            wechat,
+            status,
+            main_image_url,
+            price,
+            create_time,
+            update_time
+        ) VALUES (
+            #{userId,jdbcType=BIGINT},
+            #{category,typeHandler=com.linshuo.second_hand.config.CategoryEnumTypeHandler},
+            #{title},
+            #{description},
+            #{wechat},
+            #{status,typeHandler=com.linshuo.second_hand.config.ProductStatusTypeHandler},
+            #{mainImageUrl},
+            #{price},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
+
+    <!-- 根据ID查询商品 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM `product` WHERE id = #{id,jdbcType=BIGINT}
+    </select>
+
+    <!-- 查询所有商品 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM `product` ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据用户ID查询该用户发布的所有商品 -->
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT * FROM `product`
+        WHERE user_id = #{userId,jdbcType=BIGINT}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据分类ID查询商品 -->
+    <select id="selectByCategoryId" resultMap="BaseResultMap">
+        SELECT * FROM `product`
+        WHERE category = #{category}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 更新商品信息 -->
+    <update id="update" parameterType="com.linshuo.second_hand.entity.Product">
+        UPDATE `product`
+        <set>
+            <if test="category != null">
+                category = #{category},
+            </if>
+            <if test="title != null and title != ''">
+                title = #{title},
+            </if>
+            <if test="description != null">
+                description = #{description},
+            </if>
+            <if test="wechat != null">
+                wechat = #{wechat},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="mainImageUrl != null">
+                main_image_url = #{mainImageUrl},
+            </if>
+            <if test="price != null">
+                price = #{price},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+        </set>
+        WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <!-- 根据ID删除商品 -->
+    <delete id="deleteById">
+        DELETE FROM `product` WHERE id = #{id}
+    </delete>
+
+    <!-- 根据用户ID删除该用户的所有商品 -->
+    <delete id="deleteByUserId">
+        DELETE FROM `product` WHERE user_id = #{userId}
+    </delete>
+
+    <!-- 分页查询商品（支持按分类、价格范围等条件筛选） -->
+    <select id="selectByPage" resultMap="BaseResultMap">
+        SELECT *
+        FROM `product`
+        <where>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+            <if test="minPrice != null">
+                AND price &gt;= #{minPrice}
+            </if>
+            <if test="maxPrice != null">
+                AND price &lt;= #{maxPrice}
+            </if>
+            AND status = 'ON_SALE'  <!-- 只查询在售商品 -->
+        </where>
+        ORDER BY create_time DESC
+        LIMIT #{offset,jdbcType=INTEGER}, #{limit,jdbcType=INTEGER}
+    </select>
+
+    <!-- 统计符合条件的商品总数 -->
+    <select id="countByCondition" resultType="int">
+        SELECT COUNT(*)
+        FROM `product`
+        <where>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+            <if test="minPrice != null">
+                AND price &gt;= #{minPrice}
+            </if>
+            <if test="maxPrice != null">
+                AND price &lt;= #{maxPrice}
+            </if>
+            AND status = 'ON_SALE'  <!-- 只统计在售商品 -->
+        </where>
+    </select>
+
+    <!-- 关键字搜索（标题或描述），只显示在售商品 -->
+    <select id="searchByKeyword" resultMap="BaseResultMap">
+        SELECT *
+        FROM `product`
+        <where>
+            status = 'ON_SALE'
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%')
+                 OR description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY create_time DESC
+        LIMIT #{offset,jdbcType=INTEGER}, #{limit,jdbcType=INTEGER}
+    </select>
+
+    <!-- 关键字搜索计数 -->
+    <select id="countByKeyword" resultType="int">
+        SELECT COUNT(*)
+        FROM `product`
+        <where>
+            status = 'ON_SALE'
+            <if test="keyword != null and keyword != ''">
+                AND (title LIKE CONCAT('%', #{keyword}, '%')
+                 OR description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+</mapper>

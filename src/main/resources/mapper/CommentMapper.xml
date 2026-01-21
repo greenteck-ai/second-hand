@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.linshuo.second_hand.mapper.CommentMapper">
+
+    <!-- 插入评论 -->
+    <insert id="insert" parameterType="com.linshuo.second_hand.entity.Comment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `comment` (
+            product_id,
+            user_id,
+            content,
+            parent_id,
+            reply_to_user_id,
+            create_time
+        ) VALUES (
+            #{productId},
+            #{userId},
+            #{content},
+            #{parentId},
+            #{replyToUserId},
+            #{createTime}
+        )
+    </insert>
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" parameterType="long" resultType="com.linshuo.second_hand.entity.Comment">
+        SELECT id, product_id AS productId, user_id AS userId, content, parent_id AS parentId,
+               reply_to_user_id AS replyToUserId, create_time AS createTime
+        FROM `comment`
+        WHERE id = #{id}
+    </select>
+
+    <!-- 查询某商品下所有评论（带用户信息，用于展示） -->
+    <select id="selectByProductIdWithUser" parameterType="long" resultType="com.linshuo.second_hand.entity.dto.CommentVO">
+        SELECT
+            c.id,
+            c.user_id      AS userId,
+            c.parent_id    AS parentId,
+            c.content,
+            c.create_time  AS createTime,
+            u.user_name    AS username,
+            u.avatar_url   AS avatarUrl
+        FROM `comment` c
+        LEFT JOIN `user` u ON c.user_id = u.id
+        WHERE c.product_id = #{productId}
+        ORDER BY c.create_time ASC
+    </select>
+
+    <!-- 查询某商品下所有评论（原始，用于删除构建子树） -->
+    <select id="selectByProductIdRaw" parameterType="long" resultType="com.linshuo.second_hand.entity.Comment">
+        SELECT
+            id,
+            product_id     AS productId,
+            user_id        AS userId,
+            content,
+            parent_id      AS parentId,
+            reply_to_user_id AS replyToUserId,
+            create_time    AS createTime
+        FROM `comment`
+        WHERE product_id = #{productId}
+    </select>
+
+    <!-- 批量删除评论 -->
+    <delete id="deleteByIds" parameterType="java.util.List">
+        DELETE FROM `comment`
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>
+

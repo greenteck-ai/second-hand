@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.linshuo.second_hand.mapper.ProductImageMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.linshuo.second_hand.entity.ProductImage">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="product_id" property="productId" jdbcType="BIGINT"/>
+        <result column="url" property="url"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 插入单张图片 -->
+    <insert id="insert" parameterType="com.linshuo.second_hand.entity.ProductImage" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO product_image (product_id, url, sort_order, create_time)
+        VALUES (#{productId,jdbcType=BIGINT}, #{url}, #{sortOrder}, #{createTime})
+    </insert>
+
+    <!-- 批量插入图片 -->
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO product_image (product_id, url, sort_order, create_time)
+        VALUES
+        <foreach collection="images" item="item" separator=",">
+            (#{item.productId,jdbcType=BIGINT}, #{item.url}, #{item.sortOrder}, #{item.createTime})
+        </foreach>
+    </insert>
+
+    <!-- 根据商品ID查询所有图片，按排序顺序 -->
+    <select id="selectByProductId" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT id, product_id, url, sort_order, create_time
+        FROM product_image
+        WHERE product_id = #{productId,jdbcType=BIGINT}
+        ORDER BY sort_order ASC
+    </select>
+
+    <!-- 根据商品ID删除所有图片 -->
+    <delete id="deleteByProductId" parameterType="java.lang.Long">
+        DELETE FROM product_image
+        WHERE product_id = #{productId,jdbcType=BIGINT}
+    </delete>
+
+</mapper>
+

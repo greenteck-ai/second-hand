@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.linshuo.second_hand.mapper.UserMapper">
+
+    <!-- 基础映射结果：字段名与当前 User 实体保持一致 -->
+    <resultMap id="BaseResultMap" type="com.linshuo.second_hand.entity.User">
+        <id     column="id"            property="id"/>
+        <result column="phone_number"  property="phoneNumber"/>
+        <result column="user_name"     property="userName"/>
+        <result column="user_password" property="userPassword"/>
+        <result column="avatar_url"    property="avatarUrl"/>
+        <result column="role"          property="role"/>
+        <result column="create_time"   property="createTime"/>
+        <result column="update_time"   property="updateTime"/>
+    </resultMap>
+
+    <!-- 查询所有用户 -->
+    <select id="select" resultMap="BaseResultMap">
+        SELECT * FROM `user`
+    </select>
+
+    <!-- 插入用户 -->
+    <insert id="insert" parameterType="com.linshuo.second_hand.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `user` (
+            phone_number,
+            user_name,
+            user_password,
+            avatar_url,
+            role,
+            create_time,
+            update_time
+        ) VALUES (
+            #{phoneNumber},
+            #{userName},
+            #{userPassword},
+            #{avatarUrl},
+            #{role},
+            #{createTime},
+            #{updateTime}
+        )
+    </insert>
+
+    <!-- 更新用户 -->
+    <update id="update" parameterType="com.linshuo.second_hand.entity.User">
+        UPDATE `user`
+        <set>
+            <if test="phoneNumber != null"> phone_number = #{phoneNumber}, </if>
+            <if test="userName != null">    user_name    = #{userName},    </if>
+            <if test="userPassword != null"> user_password = #{userPassword}, </if>
+            <if test="avatarUrl != null">   avatar_url   = #{avatarUrl},   </if>
+            <if test="role != null">        role         = #{role},        </if>
+            <if test="updateTime != null">  update_time  = #{updateTime},  </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除用户 -->
+    <delete id="delete">
+        DELETE FROM `user` WHERE id = #{id}
+    </delete>
+
+    <!-- 按用户名查询用户 -->
+    <select id="selectByUserName" parameterType="string" resultMap="BaseResultMap">
+        SELECT * FROM `user` WHERE user_name = #{userName} LIMIT 1
+    </select>
+
+    <!-- 按手机号查询用户 -->
+    <select id="selectByPhoneNumber" parameterType="string" resultMap="BaseResultMap">
+        SELECT * FROM `user` WHERE phone_number = #{phoneNumber} LIMIT 1
+    </select>
+
+</mapper>
